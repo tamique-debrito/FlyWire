@@ -8,10 +8,15 @@ def read(url):
           rows = [row for row in csv.reader(io.TextIOWrapper(gz))]
           print(f"Loaded {len(rows)} rows from {url}")
           return rows
+def read_local(filepath):
+    with open(filepath, "rb") as f:
+          rows = [row for row in csv.reader(io.TextIOWrapper(f))]
+          print(f"Loaded {len(rows)} rows from {filepath}")
+          return rows
 
 # adjust these if reading from disk
 read_edges = lambda: read("https://codex.flywire.ai/app/max_clique_challenge?download=edges")
-read_solution = lambda: read("https://codex.flywire.ai/app/max_clique_challenge?download=max_clique_submission_benchmark_36_127_298_623_1447_2722_5690_10704_20139_34106_57760_57760")
+read_solution = lambda: read_local("my_solution.csv") #lambda: read("https://codex.flywire.ai/app/max_clique_challenge?download=max_clique_submission_benchmark_36_127_298_623_1447_2722_5690_10704_20139_34106_57760_57760")
 
 calc_score = lambda kis: sum(k / 2**i for i, k in enumerate(kis))
 calc_density = lambda e, n: sum(1 for a, b in e if a in n and b in n) / (len(n)*(len(n)-1)/2)

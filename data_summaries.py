@@ -4,6 +4,7 @@ import networkx as nx
 
 import matplotlib.pyplot as plt
 from local_clique_size import load_clique_sizes
+from local_subgraph_density import load_local_density
 
 
 def degree_percentiles(graph: Graph, step: int = 5):
@@ -76,6 +77,26 @@ def show_percentiles():
     results = clique_size_percentiles(Graph.load_default_graph(), max_degree=100)
     print(results)
 
+
+def local_density_1d_distribution(radius = 1):
+    densities = list(load_local_density(radius=radius).values())
+    plt.hist(densities)
+    plt.ylabel("Local density")
+    plt.title(f"Distribution of Node local subgraph density (radius={radius})")
+    plt.show()
+
+    
+def local_density_vs_connection_distribution(radius = 1):
+    densities = load_local_density(radius=radius)
+    graph = Graph.load_default_graph()
+    nodes = list(graph.nodes.values())
+    show_histogram_for_metric(
+        nodes=nodes, 
+        metric=densities, 
+        y_label="Local density (density of subgraph induced by all neighbors)",
+        title=f"Distribution of Node Connectivity vs Local Density",
+    )
+
 def clique_size_connection_distribution(outlier_threshold=70):
     graph = Graph.load_default_graph()
     clique_sizes = load_clique_sizes()
@@ -83,29 +104,51 @@ def clique_size_connection_distribution(outlier_threshold=70):
     #nodes = sorted(nodes, key=lambda x: len(x.connections), reverse=True)
     outliers = [n for n in nodes if len(n.connections) >= outlier_threshold]
     non_outliers = [n for n in nodes if len(n.connections) < outlier_threshold]
-    show_histogram("regular", clique_sizes, non_outliers)
-    show_histogram("outliers", clique_sizes, outliers, clique_size_clip=40)
+    
+    show_histogram_for_metric(
+        nodes=non_outliers, 
+        metric=clique_sizes, 
+        y_label="Clique Size",
+        title=f"Distribution of Node Connectivity vs Clique Size (regular)",
+        metric_clip=40,
+    )
+    show_histogram_for_metric(
+        nodes=outliers, 
+        metric=clique_sizes,
+        y_label="Clique Size",
+        title=f"Distribution of Node Connectivity vs Clique Size (outliers)",
+        metric_clip=40,
+    )
 
-def show_histogram(extra_title, clique_sizes, non_outliers, clique_size_clip=12):
+def show_histogram_for_metric(nodes, metric, y_label, title, use_log_connectivities = True, metric_clip: int | None = None):
+    if metric_clip is None:
+        metric_clip = max(metric.values())
+        bins = 50
+    else:
+        bins = metric_clip
     connectivities = []
-    clique_values = []
-    for node in non_outliers:
+    metric_values = []
+    for node in nodes:
         node_id = node.node_id
-        if node_id not in clique_sizes:
-            continue  # skip nodes without a clique size
+        if node_id not in metric:
+            continue  # skip nodes without a value
         connectivities.append(len(node.connections))
-        clique_values.append(min(clique_sizes[node_id], clique_size_clip))
+        metric_values.append(min(metric[node_id], metric_clip))
 
     connectivities = np.array(connectivities)
-    clique_values = np.array(clique_values)
+    if use_log_connectivities:
+        connectivities = np.log(connectivities)
+    metric_values = np.array(metric_values)
 
     # 2D histogram
     plt.figure(figsize=(8, 6))
-    plt.hist2d(connectivities, clique_values, bins=(50, clique_size_clip), cmap='viridis')
+    plt.hist2d(connectivities, metric_values, bins=(50, bins), cmap='viridis')
     plt.colorbar(label='Count')
-    plt.xlabel("Node Connectivity (Degree)")
-    plt.ylabel("Clique Size")
-    plt.title(f"Distribution of Node Connectivity vs Clique Size {extra_title}")
+    plt.xlabel(f"{'Log ' if use_log_connectivities else ''}Node Connectivity (Degree)")
+    plt.ylabel(y_label)
+    plt.title(title)
     plt.tight_layout()
     plt.show()
-clique_size_connection_distribution()
+#clique_size_connection_distribution()
+local_density_1d_distribution()
+#local_density_vs_connection_distribution()

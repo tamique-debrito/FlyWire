@@ -1,3 +1,4 @@
+import pickle
 import networkx as nx
 
 from graph_class import Graph
@@ -37,9 +38,12 @@ def max_clique_top_n(graph: Graph, N: int):
 
 graph = Graph.load_default_graph()
 print("finding cliques")
-for n in [7500, 10000, 15000]:
+for n in [5000]:
     clique = max_clique_top_n(graph, n)
     print(f"Max is {len(clique)} for n={n}")
+    print(clique)
+    with open(f"i=0 list.pkl", "wb") as f:
+        pickle.dump(list(clique), f)
 
 # Max is 3 for n=10
 # Max is 4 for n=20
